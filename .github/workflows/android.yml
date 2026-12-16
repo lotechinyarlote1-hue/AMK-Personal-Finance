@@ -46,7 +46,7 @@ jobs:
         run: |
           mkdir -p build-src
 
-          unzip -q AMK_Personal_Finance_Black_Neon_Green_Source(1).zip -d build-src
+          unzip -q AMK_Personal_Finance_Black_Neon_Green_Source.zip -d build-src
 
           echo "Extracted files:"
           find build-src -maxdepth 5 -type f | head -100
