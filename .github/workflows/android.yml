@@ -1,5 +1,5 @@
 
-name: Build AMK Android APK
+name: AMK Android APK Build
 
 on:
   workflow_dispatch:
@@ -7,12 +7,16 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build AMK APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Setup Java 17
@@ -26,17 +30,65 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project
+      - name: Check ZIP File
         run: |
-          unzip -q AMK_Personal_Finance_Black_Neon_Green_Source.zip -d build-src
-          test -f build-src/settings.gradle.kts
-          test -f build-src/app/build.gradle.kts
+          ZIP_FILE="AMK_Personal_Finance_Black_Neon_Green_Source.zip"
 
-      - name: Build APK
-        run: gradle -p build-src :app:assembleDebug
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: ZIP file not found!"
+            ls -la
+            exit 1
+          fi
+
+          echo "ZIP file found successfully"
+
+      - name: Extract Android Project
+        run: |
+          mkdir -p build-src
+
+          unzip -q AMK_Personal_Finance_Black_Neon_Green_Source.zip -d build-src
+
+          echo "Extracted files:"
+          find build-src -maxdepth 5 -type f | head -100
+
+          SETTINGS_FILE=$(find build-src -name settings.gradle.kts -print -quit)
+
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle.kts not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+
+          if [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo "ERROR: app/build.gradle.kts not found"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+          echo "Android project found: $PROJECT_DIR"
+
+      - name: Build Debug APK
+        run: |
+          gradle -p "$PROJECT_DIR" :app:assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: APK was not generated"
+            exit 1
+          fi
+
+          echo "APK generated successfully"
+          ls -lh "$APK_PATH"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: AMK-Personal-Finance-APK
-          path: build-src/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
