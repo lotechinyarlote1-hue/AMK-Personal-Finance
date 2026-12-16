@@ -28,7 +28,7 @@ jobs:
 
       - name: Extract Android project
         run: |
-          unzip -q AMK_Personal_Finance_Full_Project.zip -d build-src
+          unzip -q AMK_Personal_Finance_Black_Neon_Green_Source.zip -d build-src
           test -f build-src/settings.gradle.kts
           test -f build-src/app/build.gradle.kts
 
